@@ -67,7 +67,7 @@ To address this decision-making problem for the campus community, an AI-powered 
 
 The process of data collection targets the information previously identified as fragmented: outlet identity, location, opening hours and item-level menus. Scope was fixed to the ten CityU catering outlets on the university catering directory: the AC1 outlets (5F canteen, 4F coffee cart, Kebab Station), the AC2 3F canteen stalls (Dumpling City, Xibei Mian Guan, Tea House, Euro Gourmet, Mala Pot, Tasty Corner), AC3 (7F canteen, 3F cafe), BOC (8F teahouse, 9F faculty lounge), CMC 3F cafe and Lodge Bistro. 
 
-Two different acquisition routes were used, with seven outlets publishing a live menu through the CSD ordering platform, whose Aigens endpoint returns nested JSON with bilingual item names, prices, option groups and service windows, each queried once and archived the raw responses with timestamps, since menus change weekly. The remaining three publish menus only as images or link-in-bio pages, all transcribed and recorded manually. Records were normalised to [Building], [Floor], [Restaurant name], [Dish name], [Price], [Available time range] and enriched with tags capturing ingredient/allergen and dish-type attributes. Prices were stored as integer HKD dollars. Table 1 summarises the resulting dataset.
+Two different acquisition routes were used, with seven outlets publishing a live menu through the CSD ordering platform, whose Aigens endpoint returns nested JSON with bilingual item names, prices, option groups and service windows, each queried once and archived the raw responses with timestamps, since menus change weekly. The remaining three publish menus only as images or link-in-bio pages, all transcribed and recorded manually. Records were normalised to [Building], [Floor], [Restaurant name], [Dish name], [Price], [Available time range] and enriched with tags capturing ingredient/allergen and dish-type attributes. Prices were stored as decimal value in HKD dollars. Table 1 summarises the resulting dataset.
 
 \begin{table}[t]
   \centering
@@ -132,29 +132,30 @@ Sessions use a random token rather than an account, and we store the constraints
 \textbf{3.1 Stack and repository layout}
 
 A React single-page chat client communicates with a FastAPI service, while PostgreSQL 16 stores the menu and session tables, and an external LLM API handles natural language understanding. The repository is organised into five modules: ingest for endpoint clients and transcription CSVs, etl for data cleaning and tag propagation, api for intent extraction, filtering, ranking, and guardrails, web for the chat interface, and eval for query sets and the scoring harness. A Docker Compose configuration launches both the database and the backend service, enabling the demonstration environment to start with a single command.
-\textbf{3.2 Data pipeline}
 
- The ingest script pages a store's JSON and writes one raw file per outlet per snapshot, with a validator checks each hand-typed CSV against its schema afterwards with the cleaning rules above are applied as code rather than by hand so they can be re-run; the loader upserts into outlets, dishes, dish\_tags and sessions on a composite key of outlet and normalised name, so refreshing a menu updates prices instead of duplicating dishes. Tags sit in a JSONB column with a GIN index, which keeps "exclude these allergens" a single indexed predicate rather than a join across a tag table.
+ \textbf{3.2 Data pipeline}
+
+The ingestion script paginates through each store's JSON response and writes one raw snapshot file per outlet. A schema validator checks each manually transcribed CSV before loading, and all cleaning rules are implemented programmatically rather than applied by hand to ensure repeatable execution. The loader performs upserts into the outlets, dishes, and sessions tables using a composite key of outlet identifier and normalised dish name, ensuring that menu updates modify prices in place rather than creating duplicate entries. Dietary and allergen tags are stored in a JSONB column on the dishes table with a GIN index, allowing allergen exclusions to execute as a single indexed predicate without multi-table joins.
 
 \textbf{3.3 Stage 1: intent extraction}
 
- The utterance and stored profile go to the LLM at temperature 0 with a JSON-schema-constrained response, yielding location, price ceiling, diet, excluded allergens, cuisine, mood, meal time and a clarification flag. The prompt includes the outlet list and a few-shot example so that ``near the library'' resolves to an outlet rather than a string, and instructs the model to emit null rather than invent a constraint. Invalid JSON triggers one repair retry, then a keyword fallback covering the common phrasings, so a schema failure degrades the chatbot instead of breaking it.
+The utterance and stored profile are passed to the LLM at temperature 0 with a JSON-schema-constrained response, yielding location, price ceiling, diet, excluded allergens, cuisine, mood, meal time and a clarification flag. The prompt includes the outlet list and a few-shot example so that ``near the library'' resolves to an outlet rather than a string, and instructs the model to emit null rather than invent a constraint. Invalid JSON triggers one repair retry, then a keyword fallback covering the common phrasings, so a schema failure degrades the chatbot instead of crashing the service.
 
 \textbf{3.4 Stage 2: hard filtering}
 
- The intent is compiled into parameterised SQL, so allergens are excluded through a NOT EXISTS clause with diet enforced and price capped, thus candidates are restricted to dishes whose service window covers the current time and whose outlet is open. An empty candidate set is detected here and returned honestly as "nothing matches, here is the closest relaxation" rather than passed to the model to paper over.
+The extracted intent is compiled into parameterised SQL queries that enforce hard constraints before scoring. Allergens are excluded through a NOT EXISTS predicate, dietary requirements and price ceilings are enforced as strict column conditions, and candidate dishes are further restricted to items whose service window covers the current time and whose parent outlet is currently open. When this stage yields an empty candidate set, the system returns an explicit empty-match state accompanied by the closest constraint relaxation rather than passing the empty result to the LLM to improvise an answer.
 
 \textbf{3.5 Stage 3: scoring and explanation}
 
- The remaining candidates are ranked by the formula in Section 2 with weights 0.4/0.35/0.25 in a single configuration file, ties broken by price and then proximity, and at most two dishes per stall admitted to the top three so the answer is not three variants of chicken rice. Explanations are template-generated from the satisfied constraints (``\$12, vegetarian, 4 min from the library'') rather than written by the LLM, so an explanation does not contradict the data it describes.
+The remaining candidates are ranked by the formula in Section 2 with weights 0.4, 0.35, and 0.25 in a single configuration file, ties broken by price and then proximity, and at most two dishes per stall admitted to the top three so the answer is not three variants of chicken rice. Explanations are template-generated from the satisfied constraints (``\$12, vegetarian, 4 min from the library'') rather than written by the LLM, so an explanation does not contradict the data it describes.
 
 \textbf{3.6  Guardrail and feedback}
 
- Before rendering, every dish the pipeline emits is checked against the identifiers returned by its SQL query and dropped if unmatched, driving the hallucinated-item rate to zero while still allowing the model to mis-rank. Each turn stores the resolved intent, SQL parameters and scored candidate list for the evaluation harness, and the thumbs and 1--5 rating widgets write to the feedback table.
+Before rendering, every dish the pipeline emits is checked against the identifiers returned by its SQL query and dropped if unmatched, driving the hallucinated-item rate to zero while still allowing imperfect intent parsing to produce suboptimal rankings. Each turn stores the resolved intent, SQL parameters and scored candidate list for the evaluation harness, and the thumbs and 1--5 rating widgets write to the feedback table.
 
 \textbf{3.7 Interface and deployment}
 
- The chat window shows the reply, three cards with price, outlet, walk time and dietary tags, a ``why'' expander revealing which constraints were matched, and filter chips that let the user correct the parsed intent. The service runs under Docker Compose with keys in an environment file, and a frozen menu snapshot ships inside the image so the recorded demo still works if the campus network fails.
+The chat window shows the reply, three cards with price, outlet, walk time and dietary tags, a ``why'' expander revealing which constraints were matched, and filter chips that let the user correct the parsed intent. The service runs under Docker Compose with keys in an environment file, and a frozen menu snapshot ships inside the image so the recorded demo still works if the campus network fails.
 
 
 \section{Results \& Evaluation}

@@ -80,7 +80,7 @@ Two different acquisition routes were used, with seven outlets publishing a live
     Catering outlets in scope & 10 \\
     Outlets with machine-readable menus & 7 \\
     Outlets transcribed manually & 3 \\
-    Raw menu entries captured & 368 \\
+    Raw menu entries captured & 913 \\
     Allergen categories tagged & 8 \\
     \bottomrule
   \end{tabular}
@@ -100,7 +100,7 @@ The system relies on a pre-trained LLM for semantic intent parsing rules without
 
 \textbf{2.5 Selected approach} 
 
-The hybrid architecture proposed in Phase 1 is implemented and supported by [3], combining the content-based scoring of [1] with the hard-constraint and rank procedure of [2]. Collaborative filtering was rejected instead of merely deprioritised, as all users is cold start without interaction history at launch, and reliance on historical co-occurrence or popularity signals cannot guarantee allergen exclusion and food safety. Training a recommender was excluded by scope, as the collected 250 meals are insufficient for model training. Therefore, the LLM acts exclusively as an inference-time translator.
+The hybrid architecture proposed in Phase 1 is implemented and supported by [3], combining the content-based scoring of [1] with the hard-constraint and rank procedure of [2]. Collaborative filtering was rejected instead of merely deprioritised, as all users is cold start without interaction history at launch, and reliance on historical co-occurrence or popularity signals cannot guarantee allergen exclusion and food safety. Training a recommender was excluded by scope, as the collected meals are insufficient for model training. Therefore, the LLM acts exclusively as an inference-time translator.
 
 The design principle is strict constraint precedence. Hard filters such as allergens, diet and price ceiling execute in SQL and remove candidates permanently, so no weight can later resurrect a dish that violates a stated constraint. Only then do soft preferences score the survivors, each normalised to $[0,1]$:
 \[

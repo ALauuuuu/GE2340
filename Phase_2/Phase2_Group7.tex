@@ -156,6 +156,10 @@ The chat window shows the reply, three cards with price, outlet, walk time and d
 
 
 \section{Results \& Evaluation}
+60 queries were prepared to cover different situations, including requests with a single requirement, multiple requirements, and ambiguous or very specific preferences. The evaluation uses several metrics, including Top-3 relevance rate, hard-constraint violation rate, and hallucinated-item rate. For comparison, keyword-based SQL and LLM-based methods will also be evaluated as baselines. While keyword-based SQL serves as a conventional menu search system, matching keywords rather than understanding the query, the LLM-based method uses the entire menu provided in a single prompt, simulating a basic chatbot. 
+
+Top-3 relevance is measured by whether the required elements in each query are fulfilled without missing any of them. To measure the hard-constraint violation rate, a violation is defined as any ingredient in the recommendations that contains allergens or dietary restrictions. For a recommendation that did not satisfy requirements other than allergens or dietary restrictions, for instance, restaurant specified or budget, it will be considered irrelevant rather than a violation. The hallucinated-item rate checks whether the system suggests dishes that do not exist in the database. In addition, response latency and cost per query are considered to assess the system's efficiency and operating costs.
+
 \begin{table}[H]
   \centering
   \caption{Main evaluation results.}
@@ -171,11 +175,7 @@ The chat window shows the reply, three cards with price, outlet, walk time and d
   \end{tabular}
 \end{table}
 
-60 queries were prepared to evaluate the system's performance under several metrics, including Top-3 relevance rate, hard-constraint violation rate, and hallucinated-item rate. For comparison, keyword-based SQL and LLM-based methods will also be evaluated as baselines. While keyword-based SQL serves as a conventional menu search system, matching keywords rather than understanding the query, the LLM-based method uses the entire menu provided in a single prompt, simulating a basic chatbot. The queries covered different situations, including requests with a single requirement, multiple requirements, and ambiguous or very specificpreferences. 
-
-Top-3 relevance is measured by whether the required elements in each query are fulfilled without missing any of them. To measure the hard-constraint violation rate, a violation is defined as any ingredient in the recommendations that contains allergens or dietary restrictions. For a recommendation that did not satisfy requirements other than allergens or dietary restrictions, for instance, restaurant specified or budget, it will be considered irrelevant rather than a violation. The hallucinated-item rate checks whether the system suggests dishes that do not exist in the database. In addition, response latency and cost per query are considered to assess the system's efficiency and operating costs.
-
-For the Top-3 relevance rate, compared with 80\% for keyword-based SQL searching and 86.7\% for the LLM approach, our hybrid system achieved 92\%, indicating that a highly relevant result was returned for each query. The remaining misses stem from requirements that are too ambiguous or too detailed. When the requirement is too ambiguous, such as asking for hot European dishes, the system recommended coffees instead of main dishes like spaghetti. On the other hand, when the requirements are overly detailed, the recommendations include dishes that can only satisfy part of them to provide enough recommendations. 
+As shown in Table 2, the Top-3 relevance rate, compared with 80\% for keyword-based SQL searching and 86.7\% for the LLM approach, our hybrid system achieved 92\%, indicating that a highly relevant result was returned for each query. The remaining misses stem from requirements that are too ambiguous or too detailed. When the requirement is too ambiguous, such as asking for hot European dishes, the system recommended coffees instead of main dishes like spaghetti. On the other hand, when the requirements are overly detailed, the recommendations include dishes that can only satisfy part of them to provide enough recommendations. 
 
 For the hard-constraint violation rate, keyword-based SQL achieved 6.67\%, the LLM-based method achieved 1.67\%, and the system achieves 0\%, indicating no violations. This is because allergens and dietary requirements are validated before being passed to the ranking process. Therefore, no dishes that violate these constraints are recommended. 
 

@@ -128,11 +128,11 @@ Sessions use a random token rather than an account, and we store the constraints
 
 \textbf{3.1 Stack and repository layout}
 
-A React single-page chat client communicates with a FastAPI service, while PostgreSQL 16 stores the menu and session tables, and an external LLM API handles natural language understanding. The repository is organised into five modules: ingest for endpoint clients and transcription CSVs, etl for data cleaning and tag propagation, api for intent extraction, filtering, ranking, and guardrails, web for the chat interface, and eval for query sets and the scoring harness. A Docker Compose configuration launches both the database and the backend service, enabling the demonstration environment to start with a single command.
+This project implements a single-page user interface in React, the backend is supported by a FastAPI service and PostgreSQL for storing menu data and session state, while an external Large Language Model (LLM) API is utilized for natural language understanding. The repository is organized into five modules, which include ``data'' for handling CSV parsing and loading raw data, ``preprocess'' for data cleaning and tag propagation, ``backend'' for extracting intent, filtering, ranking, and guardrails,``frontend'' for the user interface, and ``eval'' for test queries and scoring metrics.
 
  \textbf{3.2 Data pipeline}
 
-The ingestion script paginates through each store's JSON response and writes one raw snapshot file per outlet. A schema validator checks each manually transcribed CSV before loading, and all cleaning rules are implemented programmatically rather than applied by hand to ensure repeatable execution. The loader performs upserts into the outlets, dishes, and sessions tables using a composite key of outlet identifier and normalised dish name, ensuring that menu updates modify prices in place rather than creating duplicate entries. Dietary and allergen tags are stored in a JSONB column on the dishes table with a GIN index, allowing allergen exclusions to execute as a single indexed predicate without multi-table joins.
+Menu data is collectd from both transcribed physical menus and JSON responses from online ordering endpoints, it is consolidated into validated and cleaned JSON menu, and then loaded into PostgreSQL. During data updates, the dish records are upserted utilizing a composite primary key of outlet and normalized dish name, ensuring the changes of price or attribute are able to update existing entries without creating duplicates, while dietary and allergen tags are stored in a JSONB column with a GIN index to support rapid and allergen-exclusion filtering.
 
 \textbf{3.3 Stage 1: intent extraction}
 
@@ -152,8 +152,7 @@ Before rendering, every dish the pipeline emits is checked against the identifie
 
 \textbf{3.7 Interface and deployment}
 
-The chat window shows the reply, three cards with price, outlet, walk time and dietary tags, a ``why'' expander revealing which constraints were matched, and filter chips that let the user correct the parsed intent. A frozen menu snapshot ships inside the image so the recorded demo still works if the campus network fails.
-
+The natural-language recommendation interface provides an input field, cards with price, outlet, and dietary tags, and the inline box of matched constraint revealing the applied filter, allowing the user to adjust the parsed intent. The repository includes a static menu dataset, ensuring the menu display remains operational without external network access.
 
 \section{Results \& Evaluation}
 60 queries were prepared to cover different situations, including requests with a single requirement, multiple requirements, and ambiguous or very specific preferences. The evaluation uses several metrics, including Top-3 relevance rate, hard-constraint violation rate, and hallucinated-item rate. For comparison, keyword-based SQL and LLM-based methods will also be evaluated as baselines. While keyword-based SQL serves as a conventional menu search system, matching keywords rather than understanding the query, the LLM-based method uses the entire menu provided in a single prompt, simulating a basic chatbot. 

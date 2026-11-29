@@ -132,7 +132,7 @@ This project implements a single-page user interface in React, the backend is su
 
  \textbf{3.2 Data pipeline}
 
-Menu data is collected from both transcribed physical menus and JSON responses from online ordering endpoints, it is consolidated into a validated and cleaned JSON menu, which is then loaded into PostgreSQL. During data updates, the dish records are upserted utilizing a composite primary key of outlet and normalized dish name, ensuring that changes to price or attributes update existing entries without creating duplicates, while dietary and allergen tags are stored in a JSONB column with a GIN index to support rapid tag and allergen-exclusion filtering.
+Menu data is collected from both transcribed physical menus and JSON responses from online ordering endpoints, then consolidated into a validated and cleaned JSON menu, which is subsequently loaded into PostgreSQL. During data updates, dish records are upserted using a composite unique constraint on outlet and normalized dish name, ensuring that changes to price or attributes update existing entries without creating duplicates, while pipe-delimited dietary and allergen tags are parsed into a JSONB column with a GIN index to support rapid allergen-exclusion filtering.
 
 \textbf{3.3 Stage 1: intent extraction}
 

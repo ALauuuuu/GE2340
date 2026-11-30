@@ -65,7 +65,7 @@ To address this decision-making problem for the campus community, an AI-powered 
 \section{Data Collection \& Methodology}
 \textbf{2.1 Scope and sources} 
 
-The process of data collection targets the information previously identified as fragmented: outlet identity, location, opening hours and item-level menus. Scope was fixed to the ten CityU catering outlets on the university catering directory: the AC1 outlets (5F canteen, 4F coffee cart, Kebab Station), the AC2 3F canteen stalls (Dumpling City, Xibei Mian Guan, Tea House, Euro Gourmet, Mala Pot, Tasty Corner), AC3 (7F canteen, 3F cafe), BOC (8F teahouse, 9F faculty lounge), CMC 3F cafe and Lodge Bistro. 
+The process of data collection targets the information previously identified as fragmented: outlet identity, location, opening hours and item-level menus. Scope was fixed to the ten CityU catering outlets on the university catering directory: the AC1 outlets (5F canteen, 4F coffee cart, Kebab Station), the AC2 3F canteen stalls (Dumpling City, Xibei Mian Guan, Tea House, Euro Gourmet, Mala Pot, Tasty Corner), AC3 (7F canteen, 3F cafe), BOC (8F chinese restaurant, 9F faculty lounge), CMC 3F cafe and Lodge Bistro. 
 
 Two different acquisition routes were used, with seven outlets publishing a live menu through the CSD ordering platform, whose Aigens endpoint returns nested JSON with item names, prices, option groups and service windows, each queried once and archived the raw responses with timestamps, since menus change weekly. The remaining three publish menus only as images or link-in-bio pages, all transcribed and recorded manually. Records were normalised to [Building], [Floor], [Restaurant name], [Dish name], [Price], [Available time range] and enriched with tags capturing ingredient/allergen and dish-type attributes. Prices were stored as decimal value in HKD dollars. Table 1 summarises the resulting dataset.
 
@@ -96,7 +96,7 @@ Four measures are taken to remove noises. Set meal variants were collapsed into 
 
 \textbf{2.4 Splits and evaluation queries} 
 
-The system relies on a pre-trained LLM for semantic intent parsing rules without task-specific model training or fine-tuning, a standard train/test does not applies and the evaluation query set had to be held out. Development queries were used while tuning prompts and weights, and test queries were then written to span single-constraint, multi-constraint, impossible and under-specified requests such as "something cheap and warm" or "no dairy anywhere". Each query carries binary constraint-satisfaction labels that has been agreed, so recommendations are scored against the constraints the user actually stated.
+The system relies on a pre-trained LLM for semantic intent parsing rules without task-specific model training or fine-tuning, a standard train/test does not applies and the evaluation query set had to be held out. Development queries were used while tuning prompts and weights, and test queries were then written to span single-constraint, multi-constraint, impossible and under-specified requests such as "something cheap and warm" or "no dairy anywhere". Each query carries binary constraint-satisfaction labels that has been agreed, allowing recommendations are scored against the constraints the user actually stated.
 
 \textbf{2.5 Selected approach} 
 
@@ -106,7 +106,7 @@ The design principle is strict constraint precedence. Hard filters such as aller
 \[
 \text{Score} = 0.4 \cdot \text{proximity} + 0.35 \cdot \text{preference} + 0.25 \cdot \text{history},
 \]
-with proximity measured as (1-normalised walking time), preference as cuisine and mood-tag overlap, and history as opt-in past acceptances. Keeping the LLM out of the ranking makes the system auditable, since the model only translates language so every recommendation traces to a database row, a filter clause and a weight.
+with proximity measured as (1-normalised walking time), preference as cuisine and mood-tag overlap, and history as opt-in past acceptances. Keeping the LLM out of the ranking makes the system auditable, since the model only translates language, every recommendation traces to a database row, a filter clause and a weight.
 
 \textbf{2.6 Baselines and metrics} 
 
@@ -114,7 +114,7 @@ Two baselines isolate each component: keyword SQL filtering without the LLM, sta
 
 \textbf{2.7 Privacy, consent and safety} 
 
-Sessions use a random token rather than an account, and we store the constraints a user types instead of names, student IDs or location history, so the profiles are strictly opt-in. Logs trim free-text utterances after thirty days, following the data-minimisation principle of the Personal Data (Privacy) Ordinance. Menu data were used within the outlets' published terms. Fairness was checked behaviourally: vegetarian, pork-free and budget queries return at least one dish at every outlet, and no outlet is excluded by the weights. Allergen output carries a disclaimer that the data reflect published menus.
+Sessions use a random token rather than an account, and we store the constraints a user types instead of names, student IDs or location history, the profiles are strictly opt-in. Logs trim free-text utterances after thirty days, following the data-minimisation principle of the Personal Data (Privacy) Ordinance. Menu data were used within the outlets' published terms. Fairness was checked behaviourally: vegetarian, pork-free and budget queries return at least one dish at every outlet, and no outlet is excluded by the weights. Allergen output carries a disclaimer that the data reflect published menus.
 
 \section{Implementation Details}
 

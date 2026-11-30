@@ -104,7 +104,7 @@ The hybrid architecture proposed in Phase 1 is implemented and supported by [3],
 
 The design principle is strict constraint precedence. Hard filters such as allergens, diet and price ceiling execute in SQL and remove candidates permanently, so no weight can later resurrect a dish that violates a stated constraint. Only then do soft preferences score the survivors, each normalised to $[0,1]$:
 \[
-\text{Score} = w_1 \cdot \text{proximity} + w_2 \cdot \text{preference} + w_3 \cdot \text{history},
+\text{Score} = 0.4 \cdot \text{proximity} + 0.35 \cdot \text{preference} + 0.25 \cdot \text{history},
 \]
 with proximity measured as (1-normalised walking time), preference as cuisine and mood-tag overlap, and history as opt-in past acceptances. Keeping the LLM out of the ranking makes the system auditable, since the model only translates language so every recommendation traces to a database row, a filter clause and a weight.
 
